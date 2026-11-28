@@ -110,7 +110,7 @@ git-ignored `CLAUDE.local.md` at the repo root, which Claude Code loads after th
 (in `matchPending`) offers it later too until answered (`StatsData.firstDebitDone`), shown as a note on the card screen. Hand-named dishes with Mensa and price are candidates of that Mensa (`MenuDishes.own`). The card hash is memoized for the process (`CardIdentity`). "Meine Karte": only scans of the registered card are stored; the UID becomes a fingerprint in memory
   (`CardIdentity`), only a salted PBKDF2 hash of it is stored. Amounts are mills (card unit); menu prices are cents x 10.
   Charts are own Canvas code (`ui/stats/Charts.kt`), no library; colors/widths from `ChartStyle` (theme primary/tertiary nudged
-  to 3:1 against page and selected band, 4.5:1 + thicker lines with "Hoher Kontrast" `stats_high_contrast`; top-ups outlined,
+  to 3:1 against page and selected band, 4.5:1 + thicker lines with "Hoher Kontrast" `stats_high_contrast`; top-ups tinted (`ChartStyle.topUpFill` 40 %/35 % fill + full outline; `ChartStyleTest`: ΔE2000 to spending and backgrounds),
   off by default; `ChartStyleTest` checks every fixed theme and custom hues). The two series must differ (`SeriesColors`:
   CIELAB L*, CIEDE2000, again under deuteranopia/protanopia simulation; math in `ui/theme/Perceptual.kt`): checked for the
   System theme (wallpaper colors, e.g. sage vs cream) and, with "Hoher Kontrast", for every theme; a failing pair keeps

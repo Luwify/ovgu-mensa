@@ -48,8 +48,11 @@ import androidx.compose.foundation.border
 /** One column group: [label] under it, one value per series. */
 data class BarGroup(val label: String, val values: List<Int>, val detail: String)
 
-/** A series key for the legend (two or more series); [hollow] series are drawn as outlined columns. */
-data class SeriesKey(val name: String, val color: Color, val hollow: Boolean = false)
+/**
+ * A series key for the legend (two or more series); [tint] > 0 marks a series drawn as tinted columns: a fill of its color
+ * at that opacity under a full-strength outline.
+ */
+data class SeriesKey(val name: String, val color: Color, val tint: Float = 0f)
 
 @Composable
 internal fun BarChart(
@@ -60,8 +63,8 @@ internal fun BarChart(
     style: ChartStyle,
     modifier: Modifier = Modifier,
     legend: List<SeriesKey> = emptyList(),
-    /** Series (indices) drawn as outlined columns. */
-    hollow: Set<Int> = emptySet(),
+    /** Series (indices) drawn as tinted columns: a light fill ([ChartStyle.topUpFill]) plus the outline. */
+    tinted: Set<Int> = emptySet(),
 ) {
     if (groups.isEmpty()) return
     var selected by remember(groups.size) { mutableIntStateOf(groups.lastIndex) }
@@ -113,8 +116,8 @@ internal fun BarChart(
                     if (v > 0 && max > 0) {
                         val h = maxOf(2.dp.toPx(), plot * v / max)
                         val color = colors[s % colors.size]
-                        val open = s in hollow
-                        // An outlined column: the stroke inside its bounds, so it is as tall and wide as a filled one.
+                        val open = s in tinted
+                        // A tinted column: the stroke inside its bounds, so it is as tall and wide as a filled one.
                         val inset = if (open) outline / 2 else 0f
                         // Rounded at the data end only: a round rect whose bottom corners are square.
                         val path = Path().apply {
@@ -126,7 +129,12 @@ internal fun BarChart(
                                 ),
                             )
                         }
-                        if (open) drawPath(path, color, style = Stroke(width = outline)) else drawPath(path, color)
+                        if (open) {
+                            drawPath(path, color.copy(alpha = color.alpha * style.topUpFill))
+                            drawPath(path, color, style = Stroke(width = outline))
+                        } else {
+                            drawPath(path, color)
+                        }
                     }
                     x += barWidth + gap
                 }
@@ -213,7 +221,10 @@ fun Legend(keys: List<SeriesKey>) {
                 val shape = RoundedCornerShape(2.dp)
                 Box(
                     Modifier.size(10.dp).clip(shape)
-                        .then(if (key.hollow) Modifier.border(1.5.dp, key.color, shape) else Modifier.background(key.color)),
+                        .then(
+                            if (key.tint > 0f) Modifier.background(key.color.copy(alpha = key.color.alpha * key.tint)).border(1.5.dp, key.color, shape)
+                            else Modifier.background(key.color),
+                        ),
                 )
                 Text(key.name, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }

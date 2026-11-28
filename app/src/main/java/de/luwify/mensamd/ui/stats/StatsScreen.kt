@@ -214,8 +214,8 @@ fun StatsScreen(vm: StatsViewModel, mainVm: MainViewModel, onRegister: () -> Uni
                                     groups, listOf(chartStyle.spent, chartStyle.topUp), { euroAxis(it, locale) },
                                     description = groups.joinToString("; ") { it.detail },
                                     style = chartStyle,
-                                    legend = if (showTopUps) listOf(SeriesKey(spentName, chartStyle.spent), SeriesKey(topUpName, chartStyle.topUp, hollow = true)) else emptyList(),
-                                    hollow = setOf(1),
+                                    legend = if (showTopUps) listOf(SeriesKey(spentName, chartStyle.spent), SeriesKey(topUpName, chartStyle.topUp, tint = chartStyle.topUpFill)) else emptyList(),
+                                    tinted = setOf(1),
                                 )
                             }
                         }
