@@ -256,10 +256,12 @@ the others, exit 1 only when no Mensa could be fetched (pages without dishes are
     fingerprint in memory, `CardIdentity`). Without the statistics only the last read balance + its time is kept (settings
     key `last_card_scan`, any card, no id; in the backup); scans of a card are stored only when the user turns on the card
     statistics and registers it, then only its scans (balance, last debit, time) and a salted hash. Test bytes are synthetic.
-  - Card screen (`ui/CardScreen`): before a scan the last known balance, muted ("Stand: heute 9:19"; `stats/LastBalance`:
-    with the statistics on, "Meine Karte"'s last scan, else `last_card_scan` as "Zuletzt gescannte Karte"; saved for every
-    read card by `StatsRecorder.recordAsync`), a live scan in primary as before. Statistics: full-width button at the bottom
-    (statistics on; filled with the open questions' count, tonal without); the gear stays in the top bar.
+  - Card screen (`ui/CardScreen`): the balance sits in a primaryContainer card (`BalanceCard`, card icon in primary nudged
+    to 3:1), the value always in strong text. Before a scan the last known balance (`stats/LastBalance`: with the statistics
+    on, "Meine Karte"'s last scan, else `last_card_scan` as "Zuletzt gescannte Karte"; saved for every read card by
+    `StatsRecorder.recordAsync`); "not live" is said only by the "Zuletzt bekannt" pill and "Stand: heute 9:19", never by
+    greying out. A live scan drops the pill and the value pulses once per scan seq. Statistics: full-width filled button at
+    the bottom (statistics on; the open questions' count as a badge, the plural as a11y text); the gear stays in the top bar.
 
 ## Build / test commands
 Needs JDK 21 (`JAVA_HOME`) and the Android SDK (`sdk.dir` in the git-ignored `local.properties`, or `ANDROID_HOME`).

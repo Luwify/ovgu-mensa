@@ -82,13 +82,14 @@
     <string name="card_privacy">Read on this device only. Only the last balance is kept on this device, nothing is sent.</string>
     <string name="last_balance_mine">My card</string>
     <string name="last_balance_any">Last scanned card</string>
+    <string name="last_balance_label">Last known</string>
     <string name="last_balance_when">As of %1$s</string>
     <string name="last_balance_today">today %1$s</string>
     <string name="last_balance_yesterday">yesterday %1$s</string>
     <string name="last_balance_a11y">Last known balance %1$s, %2$s. Not the current balance.</string>
     <plurals name="stats_button_questions">
-        <item quantity="one">Statistics · %d open question</item>
-        <item quantity="other">Statistics · %d open questions</item>
+        <item quantity="one">Statistics, %d open question</item>
+        <item quantity="other">Statistics, %d open questions</item>
     </plurals>
     <string name="card_popup_open">Open app</string>
     <string name="card_popup_answer">Answer in the app</string>

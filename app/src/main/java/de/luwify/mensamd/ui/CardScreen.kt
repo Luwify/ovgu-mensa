@@ -75,7 +75,17 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Badge
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.graphicsLayer
+import de.luwify.mensamd.ui.theme.withContrast
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.contentDescription
 import de.luwify.mensamd.stats.LastBalance
@@ -88,7 +98,8 @@ import androidx.compose.material3.TextButton
  * The "Karte" screen. The scanner runs while the activity is resumed (see `MainActivity`); it opens this screen on a
  * scan. The gear opens the settings on their card tab ([onOpenSettings], an overlay in `MensaRoot` above this screen),
  * the "Statistik" button at the bottom (statistics on, in thumb reach, with the open questions' count) the statistics,
- * an overlay here. Before a scan the last known balance is shown, muted ([LastKnownBalance]).
+ * an overlay here. Before a scan the last known balance is shown in the tinted balance card, labeled "Zuletzt bekannt"
+ * ([LastKnownBalance]).
  */
 @Composable
 fun CardScreen(scanner: NfcCardScanner, mainVm: MainViewModel, onOpenSettings: () -> Unit, onBack: () -> Unit) {
@@ -176,28 +187,33 @@ fun CardScreen(scanner: NfcCardScanner, mainVm: MainViewModel, onOpenSettings: (
 }
 
 /**
- * The way into the statistics, at the bottom in thumb reach: full width, above the navigation bar. Filled (primary) while
- * questions are open, with their count; tonal otherwise.
+ * The way into the statistics, at the bottom in thumb reach: a full-width filled button in the accent color, above the
+ * navigation bar. Open questions show as a badge with their count.
  */
 @Composable
 private fun StatsButton(openCount: Int, onClick: () -> Unit) {
-    val modifier = Modifier
-        .fillMaxWidth()
-        .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal))
-        .navigationBarsPadding()
-        .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
-        .heightIn(min = 56.dp)
-    val content: @Composable RowScope.() -> Unit = {
+    val a11y = if (openCount > 0) pluralStringResource(R.plurals.stats_button_questions, openCount, openCount) else null
+    Button(
+        onClick = onClick,
+        modifier = Modifier
+            .fillMaxWidth()
+            .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal))
+            .navigationBarsPadding()
+            .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
+            .heightIn(min = 56.dp)
+            .then(if (a11y != null) Modifier.semantics(mergeDescendants = true) { contentDescription = a11y } else Modifier),
+    ) {
         Icon(StatsIcon, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
         Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-        Text(
-            if (openCount > 0) pluralStringResource(R.plurals.stats_button_questions, openCount, openCount)
-            else stringResource(R.string.stats_title),
-            style = MaterialTheme.typography.titleMedium,
-        )
+        Text(stringResource(R.string.stats_title), style = MaterialTheme.typography.titleMedium)
+        if (openCount > 0) {
+            Spacer(Modifier.width(10.dp))
+            // On the accent fill: the inverse pair, so the badge reads as part of the button, not as an error.
+            Badge(containerColor = MaterialTheme.colorScheme.onPrimary, contentColor = MaterialTheme.colorScheme.primary) {
+                Text(openCount.toString(), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+            }
+        }
     }
-    if (openCount > 0) Button(onClick = onClick, modifier = modifier, content = content)
-    else FilledTonalButton(onClick = onClick, modifier = modifier, content = content)
 }
 
 /**
@@ -224,7 +240,38 @@ private fun PopupLaunchHint(onAllow: () -> Unit, onDismiss: () -> Unit) {
     }
 }
 
-/** The last known balance before a scan: muted (not primary, not bold), with which card and when, so it never reads as live. */
+/**
+ * The balance area: a card tinted with the theme's primary container, the card icon in the accent color (nudged to 3:1
+ * against the tint). Shared by the last known and the live balance.
+ */
+@Composable
+private fun BalanceCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Surface(
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        shape = RoundedCornerShape(28.dp),
+        modifier = modifier.fillMaxWidth().widthIn(max = 480.dp),
+    ) {
+        Column(
+            Modifier.padding(horizontal = 24.dp, vertical = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            val scheme = MaterialTheme.colorScheme
+            val iconTint = remember(scheme.primary, scheme.primaryContainer) {
+                scheme.primary.withContrast(3.0, listOf(scheme.primaryContainer))
+            }
+            Icon(CardIcon, contentDescription = null, modifier = Modifier.size(48.dp), tint = iconTint)
+            Spacer(Modifier.height(4.dp))
+            content()
+        }
+    }
+}
+
+/**
+ * The last known balance before a scan, in the tinted card with the value in strong text: "not live" is said only by the
+ * small "Zuletzt bekannt" label and the "Stand: …" line, never by greying out the value.
+ */
 @Composable
 private fun LastKnownBalance(last: LastBalance) {
     val locale: Locale = LocalConfiguration.current.locales[0]
@@ -233,21 +280,22 @@ private fun LastKnownBalance(last: LastBalance) {
     val whenText = lastScanTime(last.at, locale, android.text.format.DateFormat.is24HourFormat(context))
     val line = stringResource(R.string.last_balance_when, whenText)
     val a11y = stringResource(R.string.last_balance_a11y, amount, whenText)
-    val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    Column(
-        Modifier.semantics(mergeDescendants = true) { contentDescription = a11y },
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Icon(CardIcon, contentDescription = null, modifier = Modifier.size(48.dp), tint = muted)
-        Spacer(Modifier.height(4.dp))
-        Text(
-            stringResource(if (last.mine) R.string.last_balance_mine else R.string.last_balance_any),
-            style = MaterialTheme.typography.titleMedium,
-            color = muted,
-        )
-        Text(amount, style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Normal, color = muted)
-        Text(line, style = MaterialTheme.typography.bodyLarge, color = muted)
+    BalanceCard(Modifier.semantics(mergeDescendants = true) { contentDescription = a11y }) {
+        Surface(
+            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            shape = RoundedCornerShape(50),
+        ) {
+            Text(
+                stringResource(R.string.last_balance_label),
+                style = MaterialTheme.typography.labelMedium,
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+            )
+        }
+        Spacer(Modifier.height(2.dp))
+        Text(stringResource(if (last.mine) R.string.last_balance_mine else R.string.last_balance_any), style = MaterialTheme.typography.titleMedium)
+        Text(amount, style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.SemiBold)
+        Text(line, style = MaterialTheme.typography.bodyLarge)
     }
 }
 
@@ -298,7 +346,7 @@ private fun CardContent(state: CardScanState, last: LastBalance?) {
                 CircularProgressIndicator()
                 Message(R.string.card_reading)
             }
-            is CardScanState.Success -> Balance(state.balance)
+            is CardScanState.Success -> Balance(state.balance, state.seq)
             CardScanState.Unsupported -> {
                 BigCardIcon()
                 Message(R.string.card_unsupported)
@@ -313,24 +361,51 @@ private fun CardContent(state: CardScanState, last: LastBalance?) {
     }
 }
 
+/**
+ * A live scan: the same tinted card without the "Zuletzt bekannt" label; the value highlights briefly once per scan
+ * ([seq]; not again after a rotation).
+ */
 @Composable
-private fun Balance(balance: CardBalance) {
+private fun Balance(balance: CardBalance, seq: Long) {
     val locale: Locale = LocalConfiguration.current.locales[0]
-    Text(stringResource(R.string.card_balance), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    Text(
-        formatCardAmount(balance.value, locale),
-        style = MaterialTheme.typography.displayMedium,
-        fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.primary,
-    )
-    balance.lastTransaction?.let {
-        Spacer(Modifier.height(8.dp))
-        Text(
-            stringResource(R.string.card_last_transaction, formatCardAmount(it, locale)),
-            style = MaterialTheme.typography.titleMedium,
-        )
+    var shownSeq by rememberSaveable { mutableLongStateOf(-1L) }
+    val pulse = remember { Animatable(0f) }
+    LaunchedEffect(seq) {
+        if (shownSeq == seq) return@LaunchedEffect
+        shownSeq = seq
+        pulse.snapTo(0f)
+        pulse.animateTo(1f, tween(durationMillis = 220, easing = FastOutSlowInEasing))
+        pulse.animateTo(0f, tween(durationMillis = 700, easing = LinearOutSlowInEasing))
     }
-    Spacer(Modifier.height(8.dp))
+    val glow = MaterialTheme.colorScheme.primary
+    BalanceCard {
+        Text(stringResource(R.string.card_balance), style = MaterialTheme.typography.titleMedium)
+        Text(
+            formatCardAmount(balance.value, locale),
+            style = MaterialTheme.typography.displayMedium,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier
+                .graphicsLayer {
+                    val scale = 1f + 0.06f * pulse.value
+                    scaleX = scale
+                    scaleY = scale
+                }
+                .drawBehind {
+                    if (pulse.value > 0f) {
+                        drawRoundRect(
+                            glow.copy(alpha = 0.30f * pulse.value),
+                            topLeft = Offset(-12.dp.toPx(), 0f),
+                            size = Size(size.width + 24.dp.toPx(), size.height),
+                            cornerRadius = CornerRadius(16.dp.toPx()),
+                        )
+                    }
+                },
+        )
+        balance.lastTransaction?.let {
+            Spacer(Modifier.height(4.dp))
+            Text(stringResource(R.string.card_last_transaction, formatCardAmount(it, locale)), style = MaterialTheme.typography.titleMedium)
+        }
+    }
     Hint()
 }
 
