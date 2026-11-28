@@ -497,4 +497,12 @@
     <string name="credit_pfand_back">Pfand zurück</string>
     <string name="credit_pfand_hint">Was der Pfandautomat für eine Rückgabe gutgeschrieben hat (bis 5 €).</string>
     <string name="credit_uses_last_debit">Mit der letzten Abbuchung</string>
+    <string name="popup_launch_title">Guthaben, ohne die App zu öffnen</string>
+    <string name="popup_launch_text">Hältst du die Karte bei geschlossener App ans Handy, zeigt ein kleines Fenster das Guthaben. Dafür braucht Mensa MD deine Erlaubnis in den Android-Einstellungen („Starten über NFC“).</string>
+    <string name="popup_launch_allow">Einschalten</string>
+    <string name="popup_launch_dismiss">Nein danke</string>
+    <string name="popup_launch_setting">Guthaben-Popup</string>
+    <string name="popup_launch_on">An: Hältst du die Karte bei geschlossener App ans Handy, erscheint das Guthaben.</string>
+    <string name="popup_launch_off">Aus: Android öffnet die App nicht, wenn du die Karte bei geschlossener App ans Handy hältst („Starten über NFC“). In der App wird die Karte trotzdem gelesen.</string>
+    <string name="popup_launch_change">Ändern</string>
 </resources>

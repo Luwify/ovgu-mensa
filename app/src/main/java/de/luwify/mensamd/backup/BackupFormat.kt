@@ -61,7 +61,9 @@ object BackupFormat {
     const val VERSION = 1
 
     /** Device state that is not the user's data: what was already announced, whether a permission was asked. */
-    val EXCLUDED_KEYS = setOf("notified_favorites", "notify_permission_explained", "notify_permission_requested")
+    val EXCLUDED_KEYS = setOf(
+        "notified_favorites", "notify_permission_explained", "notify_permission_requested", "popup_launch_hint_dismissed",
+    )
 
     private val STEPS: Map<Int, (JsonObject) -> JsonObject> = emptyMap()
 

@@ -242,7 +242,12 @@ the others, exit 1 only when no Mensa could be fetched (pages without dishes are
     **MagnaCartaReader: ported from the original, NOT verified on a real card** (no card available), unit tests on a fake
     session only.
   - `CardPopupActivity`: the only NFC intent filter (`TECH_DISCOVERED`, IsoDep, `res/xml/nfc_tech_filter.xml`); the main
-    activity has none. Transparent window, draws only after the read (unsupported card = finish silently), shows
+    activity has none. **Android 17:** the activity must keep `android:permission="android.permission.DISPATCH_NFC_MESSAGE"`
+    (targetSdk 37+; held by the NFC service only; without it NfcDispatcher drops the tag; `NfcManifestTest`). Android 16+ also has
+    a per-app switch "Starten über NFC" (`ui/PopupLaunchAccess.kt`: `isTagIntentAllowed`): unanswered it reads as allowed, the
+    first dropped tap posts "Apps erlauben, NFC-Tags zu lesen" and stores false; then the card screen hint (until "Nein danke",
+    `popup_launch_hint_dismissed`, not in the backup) and the card settings row lead to `ACTION_CHANGE_TAG_INTENT_PREFERENCE`.
+    A freshly installed test package is skipped as "stopped" by NfcDispatcher until it is installed again as an update. Transparent window, draws only after the read (unsupported card = finish silently), shows
     balance + last withdrawal + "App öffnen". Own task affinity, excludeFromRecents, noHistory, finishes on stop,
     consumes the tag once. Theme and settings come from the same `AppContainer` (one DataStore per process: never create a
     second DataStore for `settings`; `SingleDataStoreTest` guards this). While the app is in the foreground, reader mode takes

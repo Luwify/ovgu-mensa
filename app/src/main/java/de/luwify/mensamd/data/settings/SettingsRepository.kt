@@ -132,6 +132,18 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         store.edit { it[legendaryKey] = on }
     }
 
+    private val popupHintDismissedKey = booleanPreferencesKey("popup_launch_hint_dismissed")
+
+    /**
+     * "Nein danke" on the card screen's hint for Android's "Starten über NFC" switch (see `ui/PopupLaunchAccess.kt`). Device state:
+     * the switch belongs to this phone, so the key is not in the backup (`BackupFormat.EXCLUDED_KEYS`). Added key, no step needed.
+     */
+    val popupHintDismissed: Flow<Boolean> = store.data.map { it[popupHintDismissedKey] ?: false }
+
+    suspend fun setPopupHintDismissed() {
+        store.edit { it[popupHintDismissedKey] = true }
+    }
+
     private val stundenplanBannerHiddenKey = booleanPreferencesKey("stundenplan_banner_hidden")
 
     /**
@@ -453,7 +465,7 @@ internal val KEY_TYPES: Map<String, String> = mapOf(
     "custom_theme_accent" to "int", "custom_theme_base" to "string", "custom_theme_glow" to "bool",
     "custom_theme_hue" to "int", "custom_theme_overrides" to "string", "default_mensa_id" to "string",
     "dish_filters" to "string", "excluded_codes" to "string", "favorite_info" to "string", "favorites" to "strings",
-    "filter_order" to "string", "last_card_scan" to "string", "legendary_favorites" to "bool", "mensa_order" to "string",
+    "filter_order" to "string", "last_card_scan" to "string", "legendary_favorites" to "bool", "mensa_order" to "string", "popup_launch_hint_dismissed" to "bool",
     "notified_favorites" to "strings", "notify_enabled" to "bool", "notify_mensen" to "strings",
     "notify_minute_of_day" to "int", "notify_permission_explained" to "bool", "notify_permission_requested" to "bool",
     "price_group" to "int", "stats_detailed" to "bool", "stats_enabled" to "bool", "stats_high_contrast" to "bool", "stats_pfand_amounts" to "string",

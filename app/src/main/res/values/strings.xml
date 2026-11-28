@@ -506,4 +506,12 @@
     <string name="credit_pfand_back">Pfand returned</string>
     <string name="credit_pfand_hint">What the Pfand machine credited for one return (up to 5 €).</string>
     <string name="credit_uses_last_debit">With the card’s last debit</string>
+    <string name="popup_launch_title">Balance without opening the app</string>
+    <string name="popup_launch_text">Hold your card to the phone while the app is closed, and a small window shows the balance. Android needs your permission for this: allow Mensa MD under “Launch via NFC”.</string>
+    <string name="popup_launch_allow">Turn on</string>
+    <string name="popup_launch_dismiss">No thanks</string>
+    <string name="popup_launch_setting">Balance popup</string>
+    <string name="popup_launch_on">On: holding your card to the phone while the app is closed shows the balance.</string>
+    <string name="popup_launch_off">Off: Android doesn’t open the app when you hold your card to the phone while it is closed (“Launch via NFC”). Inside the app, reading works anyway.</string>
+    <string name="popup_launch_change">Change</string>
 </resources>

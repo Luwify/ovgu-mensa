@@ -64,6 +64,9 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import de.luwify.mensamd.card.formatCardAmount
 import de.luwify.mensamd.stats.Amounts
 import de.luwify.mensamd.ui.NotificationAccess
+import de.luwify.mensamd.ui.PopupLaunch
+import de.luwify.mensamd.ui.openPopupLaunchSettings
+import de.luwify.mensamd.ui.rememberPopupLaunch
 import de.luwify.mensamd.ui.SheetHeading
 import de.luwify.mensamd.ui.SwitchRow
 import de.luwify.mensamd.ui.theme.BackIcon
@@ -93,6 +96,8 @@ fun CardSettingsTab(vm: StatsViewModel, access: NotificationAccess, modifier: Mo
     var confirmRemove by rememberSaveable { mutableStateOf(false) }
     var confirmClear by rememberSaveable { mutableStateOf(false) }
     var addingTo by rememberSaveable { mutableStateOf<String?>(null) } // "topup" / "pfand"
+    val launch = rememberPopupLaunch()
+    val context = LocalContext.current
     val s = settings ?: return
 
     LazyColumn(
@@ -100,6 +105,19 @@ fun CardSettingsTab(vm: StatsViewModel, access: NotificationAccess, modifier: Mo
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = bottom + 24.dp),
     ) {
         problem?.let { p -> item(key = "problem") { ProblemNote(p) } }
+        // Android 16+: whether NFC may open the card popup ("Starten über NFC"); the switch itself is the system's.
+        if (launch != PopupLaunch.UNSUPPORTED) {
+            item(key = "popup-title") { SheetHeading(stringResource(R.string.popup_launch_setting)) }
+            item(key = "popup") {
+                val on = launch == PopupLaunch.ALLOWED
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Hint(stringResource(if (on) R.string.popup_launch_on else R.string.popup_launch_off), Modifier.weight(1f))
+                    TextButton(onClick = { openPopupLaunchSettings(context) }) {
+                        Text(stringResource(if (on) R.string.popup_launch_change else R.string.popup_launch_allow))
+                    }
+                }
+            }
+        }
         item(key = "stats-title") { SheetHeading(stringResource(R.string.stats_section)) }
         item(key = "stats") {
             SwitchRow(stringResource(R.string.stats_toggle), stringResource(R.string.stats_toggle_hint), s.enabled, onChange = vm::setEnabled)

@@ -80,6 +80,9 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.contentDescription
 import de.luwify.mensamd.stats.LastBalance
 import de.luwify.mensamd.stats.LastBalances
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.TextButton
 
 /**
  * The "Karte" screen. The scanner runs while the activity is resumed (see `MainActivity`); it opens this screen on a
@@ -145,6 +148,12 @@ fun CardScreen(scanner: NfcCardScanner, mainVm: MainViewModel, onOpenSettings: (
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     CardContent(state, lastBalance)
                     if (statsOn) ScanStatsNote(statsVm, state as? CardScanState.Success, onOpenStats = { showStats = true })
+                    val launch = rememberPopupLaunch()
+                    val hintDismissed by mainVm.popupHintDismissed.collectAsStateWithLifecycle()
+                    if (launch == PopupLaunch.BLOCKED && hintDismissed == false && state != CardScanState.NoNfc) {
+                        val context = LocalContext.current
+                        PopupLaunchHint(onAllow = { openPopupLaunchSettings(context) }, onDismiss = mainVm::dismissPopupHint)
+                    }
                 }
             }
             Text(
@@ -189,6 +198,30 @@ private fun StatsButton(openCount: Int, onClick: () -> Unit) {
     }
     if (openCount > 0) Button(onClick = onClick, modifier = modifier, content = content)
     else FilledTonalButton(onClick = onClick, modifier = modifier, content = content)
+}
+
+/**
+ * Android 16+ asks per app before NFC may open it ("Starten über NFC"); while that is off the card popup can't appear.
+ * Shown only then, until "Nein danke"; the settings' card tab keeps the way to the switch.
+ */
+@Composable
+private fun PopupLaunchHint(onAllow: () -> Unit, onDismiss: () -> Unit) {
+    Surface(
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier.fillMaxWidth().widthIn(max = 480.dp),
+    ) {
+        Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 16.dp, bottom = 8.dp)) {
+            Text(stringResource(R.string.popup_launch_title), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(end = 8.dp))
+            Spacer(Modifier.height(4.dp))
+            Text(stringResource(R.string.popup_launch_text), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(end = 8.dp))
+            Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.popup_launch_dismiss)) }
+                TextButton(onClick = onAllow) { Text(stringResource(R.string.popup_launch_allow)) }
+            }
+        }
+    }
 }
 
 /** The last known balance before a scan: muted (not primary, not bold), with which card and when, so it never reads as live. */

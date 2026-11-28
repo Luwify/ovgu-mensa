@@ -260,6 +260,14 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
         viewModelScope.launch { container.settings.setCardGlow(on) }
     }
 
+    /** "Nein danke" on the card screen's "Starten über NFC" hint; null while loading (the hint waits for it). */
+    val popupHintDismissed: StateFlow<Boolean?> =
+        container.settings.popupHintDismissed.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    fun dismissPopupHint() {
+        viewModelScope.launch { container.settings.setPopupHintDismissed() }
+    }
+
     /** The user's banner choice (null = never chosen); the settings combine it with "installed". */
     val stundenplanBannerHidden: StateFlow<Boolean?> =
         container.settings.stundenplanBannerHidden.stateIn(viewModelScope, SharingStarted.Eagerly, null)
