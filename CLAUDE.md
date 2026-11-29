@@ -190,6 +190,12 @@ taken from those projects needs the same treatment.
 Versions in `gradle/libs.versions.toml`. Deliberately minimal: manual DI (`AppContainer`); no Hilt/Koin, OkHttp/Retrofit,
 Room or Navigation library (screens are overlays in `MensaRoot`); WorkManager only for the favorites job and the card reminder,
 lifecycle-process only for the updater's foreground check.
+Unused library manifest parts are removed in `AndroidManifest.xml` (`tools:node="remove"`, guarded by `LibraryManifestTest`):
+WAKE_LOCK, FOREGROUND_SERVICE, WorkManager's SystemForegroundService and DiagnosticsReceiver, Room's
+MultiInstanceInvalidationService, profileinstaller's ProfileInstallReceiver (its startup initializer stays), androidx.core's
+DYNAMIC_RECEIVER_NOT_EXPORTED permission. **A future foreground or expedited worker (`setForeground`, `setExpedited`) needs
+WAKE_LOCK, FOREGROUND_SERVICE and SystemForegroundService back**; `ContextCompat.registerReceiver(..., RECEIVER_NOT_EXPORTED)`
+needs the DYNAMIC_RECEIVER permission back.
 
 ## Architecture (`:app`, `:core`, `:scraper`)
 `:core` is plain Kotlin/JVM and holds what doesn't need Android: `model`, `parser`, `data/HostFallback`,

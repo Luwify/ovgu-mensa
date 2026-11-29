@@ -8,6 +8,25 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Installing a verified update through PackageInstaller; the user confirms each install. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!--
+      WorkManager also brings ACCESS_NETWORK_STATE (network constraint) and RECEIVE_BOOT_COMPLETED (reschedules after a
+      reboot); both are used. The two below are only for foreground work (setForeground, or expedited work before
+      Android 12): the favorites job and the card reminder are plain delayed one-time jobs, so neither is ever used.
+      Without WAKE_LOCK, WorkManager's foreground path would throw: a future foreground or expedited worker needs
+      both back, plus SystemForegroundService below.
+    -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" tools:node="remove" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" tools:node="remove" />
+    <!--
+      androidx.core declares this for ContextCompat.registerReceiver(..., RECEIVER_NOT_EXPORTED) below API 33. Nothing
+      in the app or its libraries calls that (the release dex has no reference to the permission name).
+    -->
+    <permission
+        android:name="${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+        tools:node="remove" />
+    <uses-permission
+        android:name="${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+        tools:node="remove" />
 
     <!-- The settings banner tells whether Stundenplan MD is installed and opens it (package visibility, API 30+). -->
     <queries>
@@ -83,6 +102,31 @@
                 android:value="androidx.startup"
                 tools:node="remove" />
         </provider>
+
+        <!-- WorkManager's foreground service: only for setForeground / expedited work, see WAKE_LOCK above. -->
+        <service
+            android:name="androidx.work.impl.foreground.SystemForegroundService"
+            tools:node="remove" />
+        <!-- WorkManager's debug dump, triggered over adb (DUMP permission); not needed in the app. -->
+        <receiver
+            android:name="androidx.work.impl.diagnostics.DiagnosticsReceiver"
+            tools:node="remove" />
+        <!--
+          Room (pulled in by WorkManager for its job database): only used by databases built with
+          enableMultiInstanceInvalidation(), which WorkManager's isn't; the app has no Room database of its own.
+          MissingClass: Room is only on the runtime classpath (WorkManager's dependency), so lint doesn't see the class.
+        -->
+        <service
+            android:name="androidx.room.MultiInstanceInvalidationService"
+            tools:ignore="MissingClass"
+            tools:node="remove" />
+        <!--
+          profileinstaller's receiver only serves benchmark tools over adb (DUMP permission). The baseline profiles
+          are still installed at startup by ProfileInstallerInitializer (androidx-startup provider above).
+        -->
+        <receiver
+            android:name="androidx.profileinstaller.ProfileInstallReceiver"
+            tools:node="remove" />
     </application>
 
 </manifest>
