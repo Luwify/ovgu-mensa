@@ -330,7 +330,7 @@
     <string name="stats_empty_no_card">No data yet. Register your card in the settings (“Card” tab) or scan it: the statistics start with the second scan.</string>
     <string name="stats_empty">No payments yet. Scan your card after every visit to the Mensa: each scan is compared with the previous one.</string>
     <string name="stats_spent_in">Spent in %1$s</string>
-    <string name="stats_average_visit">Average per visit</string>
+    <string name="stats_average_visit">Avg. per visit (all time)</string>
     <string name="stats_topped_up_month">Topped up this month</string>
     <string name="stats_balance_now">Balance</string>
     <string name="stats_per_period">Spending and top-ups</string>
@@ -401,6 +401,12 @@
     <string name="desserts_weight_partial">Weight known (price per 100 g): %1$d/%2$d</string>
     <string name="desserts_empty">No desserts yet. Mark a dish as a dessert in the question.</string>
     <string name="stats_average_day">Avg. per day</string>
+    <string name="stats_average_payment_day">Avg. per canteen day</string>
+    <string name="stats_average_hint">Avg. per day and avg. per canteen day cover %1$s. "Avg. per day" divides by the weekdays (Mon–Fri) since the first scan or the start of the month on which the default Mensa had a menu, plus every day with a payment; "avg. per canteen day" only by days with a payment. Avg. per visit covers all payments since the first scan.</string>
+    <plurals name="stats_estimated_days">
+        <item quantity="one">%1$d day estimated (no menu stored, counted as a normal weekday).</item>
+        <item quantity="other">%1$d days estimated (no menu stored, counted as normal weekdays).</item>
+    </plurals>
     <string name="meal_amount_hint">How much of the payment was it? Still open: %1$s</string>
     <string name="dish_by_weight">Priced by weight</string>
     <string name="dish_paid_now">Paid this time</string>

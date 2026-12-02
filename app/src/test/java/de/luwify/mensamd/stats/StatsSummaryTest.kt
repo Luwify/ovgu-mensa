@@ -4,6 +4,9 @@ import de.luwify.mensamd.stats.StatsSummary.Unit
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import de.luwify.mensamd.model.Dish
+import de.luwify.mensamd.model.LocalizedText
+import de.luwify.mensamd.model.MenuDay
 import java.time.DayOfWeek
 import java.time.LocalDate
 
@@ -73,7 +76,11 @@ class StatsSummaryTest {
         ))
         val t = StatsSummary.totals(d, thu)
         assertEquals(3_000, t.averagePerVisit) // 12 € over 4 visits
-        assertEquals(6_000, t.averagePerDay) // 12 € over 2 days
+        assertEquals(6_000, t.averagePerPaymentDay) // 12 € over 2 days with a payment
+        // No scan and no menu information: Mon 2. and Tue 3. count as estimated weekdays, plus the two payment days.
+        assertEquals(3_000, t.averagePerDay)
+        assertEquals(4, t.mensaDays)
+        assertEquals(2, t.estimatedDays)
         assertEquals(4, t.payments)
     }
 
@@ -88,11 +95,108 @@ class StatsSummaryTest {
         assertEquals(150, t.pfandThisMonth)
         assertEquals(1, t.payments)
         assertEquals(900, t.averagePerVisit)
-        assertEquals(900, t.averagePerDay)
+        assertEquals(900, t.averagePerPaymentDay)
         assertEquals(900, StatsSummary.weekdays(listOf(drink, onlyPfand)).first { it.day == thu.dayOfWeek }.spent)
         assertEquals(listOf(900), StatsSummary.periods(listOf(drink, onlyPfand), StatsSummary.Unit.MONTH, thu, 1).map { it.spent })
     }
 
+    // ---- "Ø pro Tag" (Mensa days) and "Ø pro Mensatag" (days with a payment), current month ----
+
+    private val mon = LocalDate.of(2026, 11, 2)
+    private fun pay(amount: Int, date: LocalDate) = ev(EventKind.PAYMENT, amount, date)
+    private fun scan(date: LocalDate) = Scan(1, 1, date, "h", 0)
+    private fun menu(vararg dates: LocalDate) = dates.map { MenuDay(it, listOf(dish())) }
+    private fun dish() = Dish(LocalizedText("Gericht", "Dish"), emptyList(), emptyList(), emptyList(), emptyList(), null, null)
+
+    /** A week of 5 weekdays with a menu on 3 of them: the open days are the divisor, the other two are not counted. */
+    @Test fun weekWithThreeMensaDaysOutOfFive() {
+        val cov = StatsSummary.coverage(menu(mon, mon.plusDays(2), mon.plusDays(4)), mon.plusDays(4))
+        val data = StatsData(events = listOf(pay(3_000, mon), pay(3_000, mon.plusDays(2)), pay(3_000, mon.plusDays(4))), scans = listOf(scan(mon)))
+        val t = StatsSummary.totals(data, mon.plusDays(4), cov)
+        assertEquals(3, t.mensaDays)
+        assertEquals(0, t.estimatedDays)
+        assertEquals(3_000, t.averagePerDay)
+        assertEquals(3_000, t.averagePerPaymentDay)
+        // Only one payment: still 9 € / 3 days would be wrong, 3 € over 3 Mensa days = 1 €; per payment day 3 €.
+        val one = StatsSummary.totals(StatsData(events = listOf(pay(3_000, mon)), scans = listOf(scan(mon))), mon.plusDays(4), cov)
+        assertEquals(1_000, one.averagePerDay)
+        assertEquals(3_000, one.averagePerPaymentDay)
+    }
+
+    /** A holiday inside the cached window is no Mensa day; the days after it still are. */
+    @Test fun holidayWeek() {
+        val holiday = mon.plusDays(3) // Thursday: no menu
+        val cov = StatsSummary.coverage(menu(mon, mon.plusDays(1), mon.plusDays(2), mon.plusDays(4)), mon.plusDays(4))
+        val data = StatsData(events = listOf(pay(2_000, mon), pay(2_000, mon.plusDays(1)), pay(2_000, mon.plusDays(2)), pay(2_000, mon.plusDays(4))), scans = listOf(scan(mon)))
+        val t = StatsSummary.totals(data, mon.plusDays(4), cov)
+        assertEquals(4, t.mensaDays)
+        assertEquals(0, t.estimatedDays)
+        assertEquals(2_000, t.averagePerDay)
+        // Empty dishes on a listed day = closed as well.
+        val closedListed = StatsSummary.coverage(listOf(MenuDay(holiday, emptyList())) + menu(mon), mon.plusDays(4))!!
+        assertEquals(setOf(mon), closedListed.openDays)
+    }
+
+    /** A payment always counts, on a closed day or where nothing is cached; days without any menu information are estimated. */
+    @Test fun paymentsOnDaysWithoutMenuInformation() {
+        // The cache covers Mon-Tue only (Tue closed); Wed is not covered, Thu has a payment, Fri today.
+        val cov = StatsSummary.coverage(menu(mon), mon.plusDays(1))
+        val data = StatsData(
+            events = listOf(pay(1_000, mon), pay(1_500, mon.plusDays(1)), pay(2_500, mon.plusDays(3))),
+            scans = listOf(scan(mon)),
+        )
+        val t = StatsSummary.totals(data, mon.plusDays(4), cov)
+        // Mon (menu + payment), Tue (closed, but paid), Wed (estimated), Thu (paid, not covered: no estimate), Fri (estimated).
+        assertEquals(5, t.mensaDays)
+        assertEquals(2, t.estimatedDays)
+        assertEquals(1_000, t.averagePerDay)
+        assertEquals(1_666, t.averagePerPaymentDay) // 5,00 € over 3 paid days, truncated
+        // Nothing cached at all: every weekday is an estimate, the paid day is not.
+        val none = StatsSummary.totals(data, mon.plusDays(4), null)
+        assertEquals(5, none.mensaDays)
+        assertEquals(2, none.estimatedDays)
+        // A payment on a weekend counts as a day of its own.
+        val sat = StatsSummary.totals(StatsData(events = listOf(pay(1_000, mon.plusDays(5))), scans = listOf(scan(mon.plusDays(5)))), mon.plusDays(5), cov)
+        assertEquals(1, sat.mensaDays)
+    }
+
+    @Test fun periodBoundaries() {
+        val dec1 = LocalDate.of(2026, 12, 1) // Tuesday
+        val cov = StatsSummary.coverage(menu(dec1, dec1.minusDays(1)), dec1)
+        // The scan before the month: the period starts on the 1st, last month's payments and days are left out.
+        val old = StatsData(events = listOf(pay(9_000, LocalDate.of(2026, 11, 30))), scans = listOf(scan(LocalDate.of(2026, 11, 20))))
+        val t0 = StatsSummary.totals(old, dec1, cov)
+        assertEquals(1, t0.mensaDays) // only Dec 1 (open, today)
+        assertEquals(0, t0.averagePerDay)
+        assertNull(t0.averagePerPaymentDay)
+        // Today is the first day of the month and has a payment.
+        val first = StatsData(events = listOf(pay(2_400, dec1)), scans = listOf(scan(LocalDate.of(2026, 11, 20))))
+        assertEquals(2_400, StatsSummary.totals(first, dec1, cov).averagePerDay)
+        // The first scan inside the month: earlier weekdays of the month are not counted.
+        val nov = LocalDate.of(2026, 11, 5)
+        val late = StatsData(events = listOf(pay(3_000, nov)), scans = listOf(scan(LocalDate.of(2026, 11, 4))))
+        val c = StatsSummary.coverage(menu(LocalDate.of(2026, 11, 4), nov), nov)
+        val t = StatsSummary.totals(late, nov, c)
+        assertEquals(2, t.mensaDays) // Wed 4 and Thu 5; Mon 2 and Tue 3 lie before the first scan
+        assertEquals(1_500, t.averagePerDay)
+        // Without any scan the month's start is the start.
+        assertEquals(4, StatsSummary.totals(StatsData(events = listOf(pay(3_000, nov))), nov, null).mensaDays)
+        // No payment, no day: nothing to divide by when today is a weekend before any weekday of the month... start of month Sunday.
+        val sun = LocalDate.of(2026, 11, 1)
+        assertNull(StatsSummary.totals(StatsData(), sun, null).averagePerDay)
+    }
+
+    @Test fun coverageFromTheCachedPage() {
+        assertNull(StatsSummary.coverage(null, mon))
+        // A closed Mensa fetched today: today is known, with no open day.
+        val closed = StatsSummary.coverage(emptyList(), mon)!!
+        assertEquals(emptySet<LocalDate>(), closed.openDays)
+        assertEquals(true, closed.covers(mon))
+        assertEquals(false, closed.covers(mon.minusDays(1)))
+        // The fetch day extends the window past the last listed day.
+        val c = StatsSummary.coverage(menu(mon), mon.plusDays(2))!!
+        assertEquals(mon..mon.plusDays(2), c.first..c.last)
+    }
 }
 
 class NiceMaxTest {
@@ -103,5 +207,4 @@ class NiceMaxTest {
         assertEquals(80_000, de.luwify.mensamd.ui.stats.niceMax(61_000))
         assertEquals(100_000, de.luwify.mensamd.ui.stats.niceMax(80_001))
     }
-
 }

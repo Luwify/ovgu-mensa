@@ -15,12 +15,15 @@ import de.luwify.mensamd.notify.FavoriteNotifier
 import de.luwify.mensamd.notify.FavoriteScheduler
 import de.luwify.mensamd.notify.CardReminderScheduler
 import de.luwify.mensamd.model.MenuPage
+import de.luwify.mensamd.model.MensaCatalog
+import de.luwify.mensamd.model.PageFormat
 import de.luwify.mensamd.model.resolveOrder
 import de.luwify.mensamd.stats.DayMenu
 import de.luwify.mensamd.stats.MealContext
 import de.luwify.mensamd.stats.MenuDishes
 import de.luwify.mensamd.stats.StatsRecorder
 import de.luwify.mensamd.stats.StatsStore
+import de.luwify.mensamd.stats.StatsSummary
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -83,6 +86,15 @@ class AppContainer(context: Context) {
     /** The menu page of every Mensa the app has one of, with its kept past days, default Mensa first; never fetches. */
     suspend fun cachedPages(): List<Pair<String, MenuPage>> =
         orderedMensaIds().mapNotNull { id -> menuRepository.current(id).pageWithPast?.let { id to it } }
+
+    /** What the cached menu of the default Mensa says about its open days (statistics "Ø pro Tag"); null: no dated cache. Never fetches. */
+    suspend fun defaultMensaCoverage(): StatsSummary.MenuCoverage? {
+        val id = settings.defaultMensaId.first() ?: return null
+        if (MensaCatalog.all.firstOrNull { it.id == id }?.format != PageFormat.DATED) return null
+        val state = menuRepository.current(id)
+        val fetchedOn = state.fetchedAt?.let { java.time.Instant.ofEpochMilli(it).atZone(java.time.ZoneId.systemDefault()).toLocalDate() }
+        return StatsSummary.coverage(state.pageWithPast?.days, fetchedOn)
+    }
 
     /** Every dish on [date] the app has now, without fetching; Mensen whose day isn't known yet are named as missing. */
     private suspend fun cachedMenu(date: LocalDate): DayMenu {

@@ -45,6 +45,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -147,7 +148,8 @@ fun StatsScreen(vm: StatsViewModel, mainVm: MainViewModel, onRegister: () -> Uni
             Column(Modifier.fillMaxSize()) {
                 TopBar(stringResource(R.string.stats_title), onBack)
                 if (d == null || s == null) return@Column
-                val totals = remember(d, today) { StatsSummary.totals(d, today) }
+                val coverage by produceState<StatsSummary.MenuCoverage?>(null, d.events.size) { value = vm.menuCoverage() }
+                val totals = remember(d, today, coverage) { StatsSummary.totals(d, today, coverage) }
                 LazyColumn(
                     Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal)),
                     state = listState,
@@ -179,6 +181,7 @@ fun StatsScreen(vm: StatsViewModel, mainVm: MainViewModel, onRegister: () -> Uni
                                 FlowRow(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                     totals.averagePerVisit?.let { StatTile(stringResource(R.string.stats_average_visit), formatCardAmount(it, locale)) }
                                     totals.averagePerDay?.let { StatTile(stringResource(R.string.stats_average_day), formatCardAmount(it, locale)) }
+                                    totals.averagePerPaymentDay?.let { StatTile(stringResource(R.string.stats_average_payment_day), formatCardAmount(it, locale)) }
                                     StatTile(stringResource(R.string.stats_topped_up_month), formatCardAmount(totals.toppedUpThisMonth, locale))
                                     if (totals.pfandThisMonth > 0 || totals.pfandPaidThisMonth > 0) {
                                         StatTile(
@@ -188,6 +191,10 @@ fun StatsScreen(vm: StatsViewModel, mainVm: MainViewModel, onRegister: () -> Uni
                                     }
                                     totals.currentBalance?.let { StatTile(stringResource(R.string.stats_balance_now), formatCardAmount(it, locale)) }
                                 }
+                                Hint(
+                                    stringResource(R.string.stats_average_hint, today.month.getDisplayName(TextStyle.FULL_STANDALONE, locale)) +
+                                        if (totals.estimatedDays > 0) " " + pluralStringResource(R.plurals.stats_estimated_days, totals.estimatedDays, totals.estimatedDays) else "",
+                                )
                             }
                         }
                         item(key = "periods-title") { SheetHeading(stringResource(R.string.stats_per_period)) }

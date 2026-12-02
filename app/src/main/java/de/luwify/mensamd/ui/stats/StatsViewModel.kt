@@ -63,6 +63,9 @@ class StatsViewModel(private val container: AppContainer) : ViewModel() {
     /** What the app has of every Mensa's menu, for the meal questions and corrections; never fetches. */
     suspend fun cachedPages(): List<Pair<String, MenuPage>> = container.cachedPages()
 
+    /** The default Mensa's open days from the cached menu, for "Ø pro Tag"; never fetches. */
+    suspend fun menuCoverage() = container.defaultMensaCoverage()
+
     private fun edit(block: suspend () -> Unit) {
         // The app scope: an answer is saved even if the screen closes right after the tap.
         container.appScope.launch { block() }
