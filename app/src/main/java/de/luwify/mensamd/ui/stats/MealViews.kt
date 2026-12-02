@@ -83,7 +83,6 @@ import de.luwify.mensamd.stats.MealSummary
 import de.luwify.mensamd.stats.MenuDishes
 import de.luwify.mensamd.stats.OpenItem
 import de.luwify.mensamd.stats.SnapDish
-import de.luwify.mensamd.stats.StatsData
 import de.luwify.mensamd.ui.SheetHeading
 import de.luwify.mensamd.ui.forLanguage
 import de.luwify.mensamd.ui.tagLabelRes
@@ -114,9 +113,9 @@ internal fun EditDishDialog(
     )
 }
 
-/** The meals part of the statistics overview (detailed statistics). */
-internal fun LazyListScope.mealsSection(data: StatsData, vm: StatsViewModel, locale: Locale, style: ChartStyle, onUnassigned: () -> Unit) {
-    val summary = MealSummary.summarize(data.events)
+/** The meals part of the statistics overview (detailed statistics), from the chosen period's [events]. */
+internal fun LazyListScope.mealsSection(events: List<CardEvent>, vm: StatsViewModel, locale: Locale, style: ChartStyle, onUnassigned: () -> Unit) {
+    val summary = MealSummary.summarize(events)
     val language = locale.language
     item(key = "meals-title") { SheetHeading(stringResource(R.string.meals_title)) }
     if (summary.servings == 0) {
@@ -183,8 +182,8 @@ internal fun LazyListScope.mealsSection(data: StatsData, vm: StatsViewModel, loc
  * "Desserts" (detailed statistics): what desserts cost in total, about how much that was (where a price per 100 g gives a
  * weight), and per dessert: how often, how much, about how many grams.
  */
-internal fun LazyListScope.dessertsSection(data: StatsData, locale: Locale) {
-    val d = MealSummary.desserts(data.events)
+internal fun LazyListScope.dessertsSection(events: List<CardEvent>, locale: Locale) {
+    val d = MealSummary.desserts(events)
     val language = locale.language
     item(key = "desserts-title") { SheetHeading(stringResource(R.string.desserts_title)) }
     if (d.count == 0) {

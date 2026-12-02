@@ -109,6 +109,13 @@ git-ignored `CLAUDE.local.md` at the repo root, which Claude Code loads after th
   and the popup; the result is out as soon as the scan is stored. A card tap from the popup touches no network (update check included): payments wait in `StatsData.pendingMatch` until `matchPending` (main UI start, statistics screen, or a scan in the open app). Matching never waits for the network: it asks with the cached menus (`MenuRepository.knowsDay`), missing Mensen load in the background (`StatsRecorder.loading`) and update the open questions. First scan: the card's last debit is offered as a payment of a picked day (`OpenItem.FirstDebit`); `StatsOps.offerFirstDebit`
 (in `matchPending`) offers it later too until answered (`StatsData.firstDebitDone`), shown as a note on the card screen. Hand-named dishes with Mensa and price are candidates of that Mensa (`MenuDishes.own`). The card hash is memoized for the process (`CardIdentity`). "Meine Karte": only scans of the registered card are stored; the UID becomes a fingerprint in memory
   (`CardIdentity`), only a salted PBKDF2 hash of it is stored. Amounts are mills (card unit); menu prices are cents x 10.
+  Overview top (`ui/stats/StatsOverview`): M3 segmented switch Monat/Semester/Gesamt (`stats/StatsRange`, settings key
+  `stats_period`; winter Oct-Mar, summer Apr-Sep; arrows step months/semesters back to the first data), one big number
+  (spending) + comparison (`StatsSummary.change`: a running period against the period before up to the same day, a past
+  one whole), a 2-column tile grid (`EqualHeightRow`; numbers fitted by width in `FitText`, not TextAutoSize: measured
+  without a height limit it reports its smallest size), explanations only in `StatsInfoSheet`. Totals, bars
+  (`StatsSummary.bars`: weeks of a month, months, semesters past 12 months), weekdays, balance and meals follow the range;
+  the balance tile and the history don't.
   Charts are own Canvas code (`ui/stats/Charts.kt`), no library; colors/widths from `ChartStyle` (theme primary/tertiary nudged
   to 3:1 against page and selected band, 4.5:1 + thicker lines with "Hoher Kontrast" `stats_high_contrast`; top-ups tinted (`ChartStyle.topUpFill` 40 %/35 % fill + full outline; `ChartStyleTest`: ΔE2000 to spending and backgrounds),
   off by default; `ChartStyleTest` checks every fixed theme and custom hues). The two series must differ (`SeriesColors`:

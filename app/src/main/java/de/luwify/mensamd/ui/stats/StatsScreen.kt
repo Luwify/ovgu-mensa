@@ -8,8 +8,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -68,6 +66,7 @@ import de.luwify.mensamd.stats.CardEvent
 import de.luwify.mensamd.stats.EventKind
 import de.luwify.mensamd.stats.OpenItem
 import de.luwify.mensamd.stats.StatsLinks
+import de.luwify.mensamd.stats.StatsRange
 import de.luwify.mensamd.stats.StatsSummary
 import de.luwify.mensamd.ui.MainViewModel
 import de.luwify.mensamd.ui.theme.LocalThemeMode
@@ -86,11 +85,10 @@ import java.util.Currency
 import java.util.Locale
 
 /**
- * The card statistics (chart button on the card screen): open questions first, then this month's numbers, spending
- * and top-ups per week/month, spending per weekday, the balance over time, the meals (detailed statistics) and the
- * history with delete + undo.
+ * The card statistics (chart button on the card screen): open questions first, then the numbers of the chosen period
+ * (Monat / Semester / Gesamt, remembered; [StatsOverview]); spending and top-ups, spending per weekday, the balance over time
+ * and the meals (detailed statistics) follow that period. The history (all events, delete + undo) comes last.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun StatsScreen(vm: StatsViewModel, mainVm: MainViewModel, onRegister: () -> Unit, onBack: () -> Unit) {
     val data by vm.data.collectAsStateWithLifecycle()
@@ -99,7 +97,6 @@ fun StatsScreen(vm: StatsViewModel, mainVm: MainViewModel, onRegister: () -> Uni
     val locale: Locale = LocalConfiguration.current.locales[0]
     val language = locale.language
     val context = LocalContext.current
-    var unit by rememberSaveable { mutableStateOf(StatsSummary.Unit.WEEK) }
     // Top-ups are off by default: a 50 € top-up would squash the spending columns.
     var showTopUps by rememberSaveable { mutableStateOf(false) }
     val scheme = MaterialTheme.colorScheme
@@ -111,6 +108,9 @@ fun StatsScreen(vm: StatsViewModel, mainVm: MainViewModel, onRegister: () -> Uni
     var editEventId by rememberSaveable { mutableStateOf<Long?>(null) }
     var showAll by rememberSaveable { mutableStateOf(false) }
     var showUnassigned by rememberSaveable { mutableStateOf(false) }
+    var showInfo by rememberSaveable { mutableStateOf(false) }
+    // The month or semester stepped to with the arrows (its first day, ISO); null = the current one. Reset on a switch.
+    var stepped by rememberSaveable(settings?.period) { mutableStateOf<String?>(null) }
     val snackbar = remember { SnackbarHostState() }
     val deletedText = stringResource(R.string.stats_deleted)
     val undoText = stringResource(R.string.stats_undo)
@@ -149,7 +149,18 @@ fun StatsScreen(vm: StatsViewModel, mainVm: MainViewModel, onRegister: () -> Uni
                 TopBar(stringResource(R.string.stats_title), onBack)
                 if (d == null || s == null) return@Column
                 val coverage by produceState<StatsSummary.MenuCoverage?>(null, d.events.size) { value = vm.menuCoverage() }
-                val totals = remember(d, today, coverage) { StatsSummary.totals(d, today, coverage) }
+                val range = remember(s.period, stepped, d, today) {
+                    val start = stepped?.let(LocalDate::parse)
+                    when {
+                        start == null || s.period == StatsRange.Kind.TOTAL -> StatsRange.current(s.period, d, today)
+                        s.period == StatsRange.Kind.MONTH -> StatsRange.month(start)
+                        else -> StatsRange.semester(start)
+                    }
+                }
+                val totals = remember(d, range, today, coverage) { StatsSummary.totals(d, range, today, coverage) }
+                val change = remember(d, range, today) { StatsSummary.change(d, range, today) }
+                val periodEvents = remember(d.events, range, today) { StatsSummary.eventsIn(d.events, range, today) }
+                if (showInfo) StatsInfoSheet(range, totals) { showInfo = false }
                 LazyColumn(
                     Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal)),
                     state = listState,
@@ -172,51 +183,43 @@ fun StatsScreen(vm: StatsViewModel, mainVm: MainViewModel, onRegister: () -> Uni
                             }
                         }
                     } else {
-                        item(key = "tiles") {
-                            Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                StatTile(
-                                    stringResource(R.string.stats_spent_in, today.month.getDisplayName(TextStyle.FULL_STANDALONE, locale)),
-                                    formatCardAmount(totals.spentThisMonth, locale), hero = true,
-                                )
-                                FlowRow(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    totals.averagePerVisit?.let { StatTile(stringResource(R.string.stats_average_visit), formatCardAmount(it, locale)) }
-                                    totals.averagePerDay?.let { StatTile(stringResource(R.string.stats_average_day), formatCardAmount(it, locale)) }
-                                    totals.averagePerPaymentDay?.let { StatTile(stringResource(R.string.stats_average_payment_day), formatCardAmount(it, locale)) }
-                                    StatTile(stringResource(R.string.stats_topped_up_month), formatCardAmount(totals.toppedUpThisMonth, locale))
-                                    if (totals.pfandThisMonth > 0 || totals.pfandPaidThisMonth > 0) {
-                                        StatTile(
-                                            stringResource(R.string.stats_pfand_month),
-                                            stringResource(R.string.stats_pfand_value, formatCardAmount(totals.pfandPaidThisMonth, locale), formatCardAmount(totals.pfandThisMonth, locale)),
-                                        )
-                                    }
-                                    totals.currentBalance?.let { StatTile(stringResource(R.string.stats_balance_now), formatCardAmount(it, locale)) }
-                                }
-                                Hint(
-                                    stringResource(R.string.stats_average_hint, today.month.getDisplayName(TextStyle.FULL_STANDALONE, locale)) +
-                                        if (totals.estimatedDays > 0) " " + pluralStringResource(R.plurals.stats_estimated_days, totals.estimatedDays, totals.estimatedDays) else "",
-                                )
-                            }
+                        item(key = "overview") {
+                            StatsOverview(
+                                range, totals, change, StatsRange.firstDay(d), today, locale,
+                                onKind = { if (it != s.period) vm.setPeriod(it) },
+                                onStep = { r -> stepped = if (StatsRange.current(r.kind, d, today) == r) null else r.start.toString() },
+                                onInfo = { showInfo = true },
+                            )
                         }
                         item(key = "periods-title") { SheetHeading(stringResource(R.string.stats_per_period)) }
                         item(key = "periods") {
-                            val periods = remember(d.events, unit, today) {
-                                StatsSummary.periods(d.events, unit, today, if (unit == StatsSummary.Unit.WEEK) 8 else 6)
-                            }
+                            val bars = remember(d.events, range, today) { StatsSummary.bars(d.events, range, today) }
                             val spentName = stringResource(R.string.stats_series_spent)
                             val topUpName = stringResource(R.string.stats_series_top_ups)
                             val weekOf = stringResource(R.string.stats_week_of)
-                            val groups = periods.map { p ->
-                                val label = periodLabel(p.start, unit, locale)
-                                val title = if (unit == StatsSummary.Unit.WEEK) "$weekOf $label" else p.start.month.getDisplayName(TextStyle.FULL_STANDALONE, locale) + " " + p.start.year
+                            val groups = bars.periods.map { p ->
+                                val label: String
+                                val title: String
+                                when (bars.unit) {
+                                    StatsSummary.BarUnit.WEEK -> {
+                                        label = p.start.format(DateTimeFormatter.ofPattern(if (locale.language == "de") "d.M." else "d/M", locale))
+                                        title = "$weekOf $label"
+                                    }
+                                    StatsSummary.BarUnit.MONTH -> {
+                                        label = p.start.month.getDisplayName(TextStyle.SHORT_STANDALONE, locale)
+                                        title = monthTitle(p.start, locale)
+                                    }
+                                    StatsSummary.BarUnit.SEMESTER -> {
+                                        val semester = StatsRange.semester(p.start)
+                                        label = semesterShort(semester)
+                                        title = semesterTitle(semester)
+                                    }
+                                }
                                 if (showTopUps) BarGroup(label, listOf(p.spent, p.toppedUp), "$title: $spentName ${formatCardAmount(p.spent, locale)} · $topUpName ${formatCardAmount(p.toppedUp, locale)}")
                                 else BarGroup(label, listOf(p.spent), "$title: $spentName ${formatCardAmount(p.spent, locale)}")
                             }
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    MensaFilterChip(unit == StatsSummary.Unit.WEEK, { unit = StatsSummary.Unit.WEEK }, label = { Text(stringResource(R.string.stats_unit_week)) })
-                                    MensaFilterChip(unit == StatsSummary.Unit.MONTH, { unit = StatsSummary.Unit.MONTH }, label = { Text(stringResource(R.string.stats_unit_month)) })
-                                    MensaFilterChip(showTopUps, { showTopUps = !showTopUps }, label = { Text(stringResource(R.string.stats_series_show_top_ups)) })
-                                }
+                                MensaFilterChip(showTopUps, { showTopUps = !showTopUps }, label = { Text(stringResource(R.string.stats_series_show_top_ups)) })
                                 BarChart(
                                     groups, listOf(chartStyle.spent, chartStyle.topUp), { euroAxis(it, locale) },
                                     description = groups.joinToString("; ") { it.detail },
@@ -228,7 +231,7 @@ fun StatsScreen(vm: StatsViewModel, mainVm: MainViewModel, onRegister: () -> Uni
                         }
                         item(key = "weekday-title") { SheetHeading(stringResource(R.string.stats_per_weekday)) }
                         item(key = "weekday") {
-                            val days = remember(d.events) { StatsSummary.weekdays(d.events) }
+                            val days = remember(periodEvents) { StatsSummary.weekdays(periodEvents) }
                             val groups = days.map { w ->
                                 BarGroup(
                                     w.day.getDisplayName(TextStyle.SHORT, locale),
@@ -242,7 +245,7 @@ fun StatsScreen(vm: StatsViewModel, mainVm: MainViewModel, onRegister: () -> Uni
                                 Hint(stringResource(R.string.stats_weekday_hint), Modifier.padding(top = 8.dp))
                             }
                         }
-                        val balance = StatsSummary.balance(d.scans, d.card?.hash)
+                        val balance = StatsSummary.balance(d.scans, d.card?.hash, range)
                         if (balance.size >= 2) {
                             item(key = "balance-title") { SheetHeading(stringResource(R.string.stats_balance_title)) }
                             item(key = "balance") {
@@ -256,8 +259,8 @@ fun StatsScreen(vm: StatsViewModel, mainVm: MainViewModel, onRegister: () -> Uni
                             }
                         }
                         if (s.detailedActive) {
-                            mealsSection(d, vm, locale, chartStyle) { showUnassigned = true }
-                            dessertsSection(d, locale)
+                            mealsSection(periodEvents, vm, locale, chartStyle) { showUnassigned = true }
+                            dessertsSection(periodEvents, locale)
                         }
                         item(key = "history-title") { SheetHeading(stringResource(R.string.stats_history)) }
                         val history = d.events.asReversed().let { if (showAll) it else it.take(20) }
@@ -415,14 +418,6 @@ private fun EventRow(
     }
 }
 
-@Composable
-private fun StatTile(label: String, value: String, hero: Boolean = false) {
-    Column {
-        Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, style = if (hero) MaterialTheme.typography.displaySmall else MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-    }
-}
-
 /** "Seelachs, 2× Burger, Farfalle (470 g), Salatbar" (dishes, then extras), or "Sonstiges". */
 @Composable
 internal fun mealSummary(meal: de.luwify.mensamd.stats.MealRecord, language: String): String {
@@ -447,11 +442,6 @@ internal fun extraName(key: String): String = when (key) {
 
 internal fun shortDate(date: LocalDate, locale: Locale): String =
     date.format(DateTimeFormatter.ofPattern(if (locale.language == "de") "EE d.M." else "EEE d MMM", locale))
-
-private fun periodLabel(start: LocalDate, unit: StatsSummary.Unit, locale: Locale): String = when (unit) {
-    StatsSummary.Unit.WEEK -> start.format(DateTimeFormatter.ofPattern(if (locale.language == "de") "d.M." else "d/M", locale))
-    StatsSummary.Unit.MONTH -> start.month.getDisplayName(TextStyle.SHORT_STANDALONE, locale)
-}
 
 private fun formatDateTime(epochMillis: Long, locale: Locale): String =
     Instant.ofEpochMilli(epochMillis).atZone(ZoneId.systemDefault())

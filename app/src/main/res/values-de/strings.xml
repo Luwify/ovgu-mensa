@@ -321,16 +321,12 @@
     </plurals>
     <string name="stats_empty_no_card">Noch keine Daten. Registriere deine Karte in den Einstellungen (Tab „Karte“) oder scanne sie: Die Statistik beginnt mit dem zweiten Scan.</string>
     <string name="stats_empty">Noch keine Zahlungen. Scanne deine Karte nach jedem Mensabesuch: Jeder Scan wird mit dem vorigen verglichen.</string>
-    <string name="stats_spent_in">Ausgaben im %1$s</string>
-    <string name="stats_average_visit">Ø pro Besuch (gesamt)</string>
-    <string name="stats_topped_up_month">Aufgeladen diesen Monat</string>
+    <string name="stats_average_visit">Ø pro Besuch</string>
     <string name="stats_balance_now">Guthaben</string>
     <string name="stats_per_period">Ausgaben und Aufladungen</string>
     <string name="stats_series_spent">Ausgaben</string>
     <string name="stats_series_top_ups">Aufladungen</string>
     <string name="stats_week_of">Woche ab</string>
-    <string name="stats_unit_week">Wochen</string>
-    <string name="stats_unit_month">Monate</string>
     <string name="stats_per_weekday">Ausgaben nach Wochentag</string>
     <plurals name="stats_weekday_detail">
         <item quantity="one">%1$s in %2$d Zahlung</item>
@@ -394,7 +390,6 @@
     <string name="desserts_empty">Noch keine Desserts. Ein Gericht lässt sich in der Frage als Dessert markieren.</string>
     <string name="stats_average_day">Ø pro Tag</string>
     <string name="stats_average_payment_day">Ø pro Mensatag</string>
-    <string name="stats_average_hint">Ø pro Tag und Ø pro Mensatag gelten für den %1$s. „Ø pro Tag“ teilt durch die Wochentage (Mo–Fr) ab dem ersten Scan oder Monatsanfang, an denen die Standard-Mensa ein Menü hatte, und durch jeden Tag mit Zahlung; „Ø pro Mensatag“ nur durch Tage mit Zahlung. Ø pro Besuch gilt für alle Zahlungen ab dem ersten Scan.</string>
     <plurals name="stats_estimated_days">
         <item quantity="one">%1$d Tag geschätzt (kein Menü gespeichert, als normaler Wochentag gezählt).</item>
         <item quantity="other">%1$d Tage geschätzt (kein Menü gespeichert, als normale Wochentage gezählt).</item>
@@ -493,8 +488,7 @@
         <item quantity="one">Mindestens %1$d Zahlung nach dem letzten Scan.</item>
         <item quantity="other">Mindestens %1$d Zahlungen nach dem letzten Scan. Ordne alles zu, was gekauft wurde.</item>
     </plurals>
-    <string name="stats_pfand_month">Pfand diesen Monat</string>
-    <string name="stats_pfand_value">%1$s gezahlt · %2$s zurück</string>
+    <string name="stats_pfand_value">%1$s / %2$s</string>
     <string name="extra_pfand">Pfand</string>
     <string name="credit_title">Was ist passiert?</string>
     <string name="credit_change">Guthabenänderung</string>
@@ -512,4 +506,30 @@
     <string name="popup_launch_on">An: Hältst du die Karte bei geschlossener App ans Handy, erscheint das Guthaben.</string>
     <string name="popup_launch_off">Aus: Android öffnet die App nicht, wenn du die Karte bei geschlossener App ans Handy hältst („Starten über NFC“). In der App wird die Karte trotzdem gelesen.</string>
     <string name="popup_launch_change">Ändern</string>
+    <!-- Statistics overview: period switch, numbers, explanations -->
+    <string name="stats_period_month">Monat</string>
+    <string name="stats_period_semester">Semester</string>
+    <string name="stats_period_total">Gesamt</string>
+    <string name="stats_period_previous">Vorheriger Zeitraum</string>
+    <string name="stats_period_next">Nächster Zeitraum</string>
+    <string name="stats_semester_winter">WiSe %1$d/%2$02d</string>
+    <string name="stats_semester_summer">SoSe %1$d</string>
+    <string name="stats_since">Seit %1$s</string>
+    <string name="stats_change_month">%1$s zum Vormonat</string>
+    <string name="stats_change_semester">%1$s zum Vorsemester</string>
+    <string name="stats_same_month">Wie im Vormonat</string>
+    <string name="stats_same_semester">Wie im Vorsemester</string>
+    <string name="stats_topped_up">Aufgeladen</string>
+    <string name="stats_pfand">Pfand gezahlt / zurück</string>
+    <string name="stats_info">So wird gerechnet</string>
+    <string name="stats_info_day">Ausgaben ÷ Wochentage (Mo–Fr) des Zeitraums ab dem ersten Scan, an denen die Standard-Mensa ein Menü hatte. Tage mit Zahlung zählen immer.</string>
+    <string name="stats_info_payment_day">Ausgaben ÷ Tage mit Zahlung.</string>
+    <string name="stats_info_visit">Ausgaben ÷ Zahlungen. „Mindestens 2 Zahlungen“ zählen doppelt.</string>
+    <string name="stats_info_pfand">Pfand, das mit Getränken bezahlt wurde (nicht in den Ausgaben), und Pfand, das zurück aufs Guthaben kam.</string>
+    <string name="stats_info_balance">Der letzte Scan der Karte, unabhängig vom Zeitraum.</string>
+    <string name="stats_info_change">Im laufenden Monat oder Semester zählt der Vorzeitraum nur bis zum gleichen Tag; ein vergangener Zeitraum wird mit dem ganzen Vormonat oder Vorsemester verglichen.</string>
+    <string name="stats_info_privacy">Die Statistik entsteht nur aus den Scans deiner Karte und bleibt auf diesem Gerät.</string>
+    <string name="stats_semester_winter_short">WS %1$02d/%2$02d</string>
+    <string name="stats_semester_summer_short">SS %1$02d</string>
+    <string name="stats_info_change_title">Vergleich</string>
 </resources>

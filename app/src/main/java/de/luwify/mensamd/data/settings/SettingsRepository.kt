@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import de.luwify.mensamd.favorites.FavoriteInfo
 import de.luwify.mensamd.favorites.FavoriteNotifications
+import de.luwify.mensamd.stats.StatsRange
 import de.luwify.mensamd.stats.LastScan
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.builtins.MapSerializer
@@ -374,6 +375,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
     }
     private val statsDetailedKey = booleanPreferencesKey("stats_detailed")
     private val statsHighContrastKey = booleanPreferencesKey("stats_high_contrast")
+    private val statsPeriodKey = stringPreferencesKey("stats_period")
     private val cardReminderKey = booleanPreferencesKey("card_reminder_enabled")
     private val cardReminderMinuteKey = intPreferencesKey("card_reminder_minute")
     private val topUpAmountsKey = stringPreferencesKey("stats_top_up_amounts")
@@ -385,6 +387,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
             enabled = prefs[statsEnabledKey] ?: false,
             detailed = prefs[statsDetailedKey] ?: false,
             highContrast = prefs[statsHighContrastKey] ?: false,
+            period = StatsRange.kindOf(prefs[statsPeriodKey]),
             reminder = prefs[cardReminderKey] ?: false,
             reminderTime = prefs[cardReminderMinuteKey]?.takeIf { it in 0 until 24 * 60 }?.let { LocalTime.of(it / 60, it % 60) }
                 ?: CardStatsSettings.DEFAULT_REMINDER_TIME,
@@ -403,6 +406,11 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
 
     suspend fun setStatsHighContrast(on: Boolean) {
         store.edit { it[statsHighContrastKey] = on }
+    }
+
+    /** The statistics overview's period: Monat, Semester or Gesamt. */
+    suspend fun setStatsPeriod(kind: StatsRange.Kind) {
+        store.edit { it[statsPeriodKey] = kind.name }
     }
 
     suspend fun setCardReminder(on: Boolean) {
@@ -468,6 +476,6 @@ internal val KEY_TYPES: Map<String, String> = mapOf(
     "filter_order" to "string", "last_card_scan" to "string", "legendary_favorites" to "bool", "mensa_order" to "string", "popup_launch_hint_dismissed" to "bool",
     "notified_favorites" to "strings", "notify_enabled" to "bool", "notify_mensen" to "strings",
     "notify_minute_of_day" to "int", "notify_permission_explained" to "bool", "notify_permission_requested" to "bool",
-    "price_group" to "int", "stats_detailed" to "bool", "stats_enabled" to "bool", "stats_high_contrast" to "bool", "stats_pfand_amounts" to "string",
+    "price_group" to "int", "stats_detailed" to "bool", "stats_enabled" to "bool", "stats_high_contrast" to "bool", "stats_pfand_amounts" to "string", "stats_period" to "string",
     "stats_top_up_amounts" to "string", "stundenplan_banner_hidden" to "bool", "theme_mode" to "string",
 )

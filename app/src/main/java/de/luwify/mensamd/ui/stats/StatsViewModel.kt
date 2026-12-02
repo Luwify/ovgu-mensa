@@ -18,6 +18,7 @@ import de.luwify.mensamd.stats.OpenItem
 import de.luwify.mensamd.stats.StatsData
 import de.luwify.mensamd.stats.LastScan
 import de.luwify.mensamd.stats.StatsOps
+import de.luwify.mensamd.stats.StatsRange
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
@@ -78,6 +79,7 @@ class StatsViewModel(private val container: AppContainer) : ViewModel() {
 
     fun setDetailed(on: Boolean) = edit { settingsRepo.setStatsDetailed(on) }
     fun setHighContrast(on: Boolean) = edit { settingsRepo.setStatsHighContrast(on) }
+    fun setPeriod(kind: StatsRange.Kind) = edit { settingsRepo.setStatsPeriod(kind) }
     fun setReminder(on: Boolean) = edit { settingsRepo.setCardReminder(on) }
     fun setReminderTime(time: LocalTime) = edit { settingsRepo.setCardReminderTime(time) }
     fun setTopUps(amounts: List<Int>) = edit { settingsRepo.setTopUpAmounts(amounts) }

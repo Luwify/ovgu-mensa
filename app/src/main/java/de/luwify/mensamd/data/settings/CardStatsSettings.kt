@@ -1,6 +1,7 @@
 package de.luwify.mensamd.data.settings
 
 import de.luwify.mensamd.stats.KnownAmounts
+import de.luwify.mensamd.stats.StatsRange
 import java.time.LocalTime
 
 /**
@@ -16,6 +17,8 @@ data class CardStatsSettings(
     val pfand: List<Int> = DEFAULT_PFAND,
     /** "Hoher Kontrast": stronger chart colors and thicker lines. */
     val highContrast: Boolean = false,
+    /** The statistics overview's period (remembered). */
+    val period: StatsRange.Kind = StatsRange.Kind.MONTH,
 ) {
     val detailedActive: Boolean get() = enabled && detailed
     val reminderActive: Boolean get() = enabled && reminder

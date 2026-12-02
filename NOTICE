@@ -42,7 +42,9 @@ Updater and licenses icons
   Files:    app/src/main/res/drawable/ic_list.xml ("format_list_bulleted", version overview),
             ic_download.xml (install an update), ic_open_in_new.xml (actions that leave the page),
             ic_chevron_right.xml (rows that open a page), ic_close.xml ("close", hides the
-            Stundenplan MD banner)
+            Stundenplan MD banner); ic_chevron_left.xml and ic_info.xml ("chevron_left", "info":
+            the statistics' period arrows and explanations, taken from the Material Symbols
+            repository: symbols/android/<name>/materialsymbolsoutlined/<name>_24px.xml)
   Source:   Material Symbols, Outlined, weight 400, 24px, by Google (copied from Stundenplan MD)
             https://fonts.google.com/icons
             https://github.com/google/material-design-icons
